@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Abono Repartidor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap');
+  :root{--bg:#0f0f0f;--surface:#1a1a1a;--border:#2a2a2a;--accent:#ff6b2b;--text:#f0f0f0;--muted:#888;--green:#4ade80;--red:#f87171}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;padding:16px 16px 64px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  header{text-align:center;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)}
+  header h1{font-family:'Syne',sans-serif;font-size:clamp(20px,5vw,26px);font-weight:800;color:var(--accent)}
+  header p{color:var(--muted);font-size:11px;margin-top:4px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px}
+  .card h2{font-family:'Syne',sans-serif;font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:14px}
+  .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .mb10{margin-bottom:10px}.mb6{margin-bottom:6px}
+  label{font-size:10px;color:var(--muted);display:block;margin-bottom:5px;letter-spacing:1px;text-transform:uppercase}
+  input,select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Mono',monospace;font-size:16px;padding:12px 10px;outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+  select option{background:#1a1a1a}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0 2px}
+  .toggle-row span{font-size:12px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+  .toggle{position:relative;width:48px;height:28px;flex-shrink:0}
+  .toggle input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:var(--border);border-radius:28px;cursor:pointer;transition:background .2s}
+  .slider::before{content:'';position:absolute;width:22px;height:22px;left:3px;top:3px;background:var(--muted);border-radius:50%;transition:all .2s}
+  .toggle input:checked+.slider{background:var(--accent)}
+  .toggle input:checked+.slider::before{transform:translateX(20px);background:#fff}
+  .btn-add{width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;padding:14px;cursor:pointer;margin-top:8px;transition:opacity .15s;touch-action:manipulation}
+  .btn-add:active{opacity:.75}
+  .empty-state{text-align:center;color:var(--muted);font-size:12px;padding:28px;border:1px dashed var(--border);border-radius:10px}
+  .lc{border-radius:12px;margin-bottom:10px;cursor:pointer;overflow:hidden;transition:opacity .15s;touch-action:manipulation;user-select:none;-webkit-user-select:none;border:1.5px solid var(--accent)}
+  .lc.off{border-color:var(--border);opacity:.6}
+  .lc:active{opacity:.75}
+  .lc-head{display:flex;align-items:center;gap:10px;padding:11px 12px;background:#281508}
+  .lc.off .lc-head{background:#1e1e1e}
+  .chk{width:22px;height:22px;border-radius:6px;border:2px solid var(--accent);background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;font-size:12px}
+  .lc.off .chk{background:transparent;border-color:var(--muted)}
+  .chk-icon{color:#fff}
+  .lc.off .chk-icon{display:none}
+  .lc-name{font-family:'Syne',sans-serif;font-size:13px;font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;padding:2px 4px;flex-shrink:0;touch-action:manipulation;line-height:1}
+  .btn-del:active{color:var(--red)}
+  .lc-table{width:100%;border-collapse:collapse;background:#1a1a1a}
+  .lc.off .lc-table{background:#161616}
+  .lc-table tr{border-top:1px solid #2a2a2a}
+  .lc-table td{padding:7px 10px;font-size:12px;vertical-align:middle}
+  .lc-table td:first-child{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.8px;width:52%}
+  .lc-table td:last-child{text-align:right;font-weight:500;color:var(--text)}
+  .lc-table tr.hl td{background:#1f1208}
+  .lc-table tr.hl td:last-child{color:var(--accent);font-family:'Syne',sans-serif;font-weight:800;font-size:14px}
+  .summary{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-top:12px}
+  .sum-hd{background:var(--accent);padding:14px 16px;font-family:'Syne',sans-serif;font-size:13px;font-weight:800;letter-spacing:1.5px}
+  .sum-body{padding:16px}
+  .sr{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:8px 0;border-bottom:1px solid var(--border);gap:8px}
+  .sr:last-child{border-bottom:none}
+  .sr .lb{color:var(--muted);flex:1}
+  .sr .vl{text-align:right;white-space:nowrap}
+  .sr.bold{font-family:'Syne',sans-serif;font-weight:700;font-size:13px}
+  .div{height:1px;background:var(--border);margin:10px 0}
+  .bigbox{border-radius:12px;padding:14px 16px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .bigbox.abono{background:#1f1510;border:1px solid var(--accent)}
+  .bigbox.cobrar{background:#0f1f12;border:1px solid var(--green)}
+  .bigbox .lb{font-family:'Syne',sans-serif;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;flex:1}
+  .bigbox.abono .lb{color:var(--accent)}
+  .bigbox.cobrar .lb{color:var(--green)}
+  .bigbox .vl{font-family:'Syne',sans-serif;font-size:clamp(22px,6vw,28px);font-weight:800;white-space:nowrap}
+  .bigbox.abono .vl{color:var(--accent)}
+  .bigbox.cobrar .vl{color:var(--green)}
+  .btn-copy{width:100%;margin-top:14px;background:#1e1e2e;border:1px solid #5865f2;color:#5865f2;border-radius:12px;font-family:'Syne',sans-serif;font-size:14px;font-weight:800;padding:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;touch-action:manipulation;-webkit-appearance:none}
+  .btn-copy:active{opacity:.8}
+  .btn-copy.copied{background:#1e2e1e;border-color:var(--green);color:var(--green)}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:100;display:flex;align-items:flex-end;justify-content:center;padding:16px}
+  .modal{background:#1a1a1a;border:1px solid var(--border);border-radius:16px;width:100%;max-width:520px;padding:20px;display:flex;flex-direction:column;gap:12px}
+  .modal h3{font-family:'Syne',sans-serif;font-size:13px;color:var(--accent);letter-spacing:1px}
+  .modal p{font-size:11px;color:var(--muted)}
+  .modal textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;padding:12px;resize:none;height:220px;outline:none;line-height:1.6}
+  .modal-btns{display:flex;gap:8px}
+  .modal-btns button{flex:1;padding:13px;border-radius:10px;font-family:'Syne',sans-serif;font-size:13px;font-weight:800;cursor:pointer;border:none;touch-action:manipulation}
+  .btn-selall{background:#2a2a2a;color:var(--text)}
+  .btn-close{background:var(--accent);color:#fff}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ABONO REPARTIDOR</h1>
+  <p>Marca las líneas incluidas en el abono</p>
+</header>
+
+<div class="card">
+  <h2>Datos de la factura</h2>
+  <div class="g2 mb10">
+    <div><label>Nº Factura</label><input type="number" id="f-num" placeholder="20240123" inputmode="numeric" autocomplete="off"></div>
+    <div><label>Repartidor</label><input type="text" id="f-rep" placeholder="Nombre" autocomplete="off"></div>
+  </div>
+  <div class="mb10">
+    <label>Importe factura original (con IVA) €</label>
+    <input type="number" id="f-total" placeholder="0,00" step="0.01" min="0" inputmode="decimal">
+  </div>
+  <div class="toggle-row">
+    <span>Recargo de equivalencia</span>
+    <label class="toggle"><input type="checkbox" id="chk-re" checked><span class="slider"></span></label>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Añadir línea</h2>
+  <div class="mb10"><label>Descripción</label><input type="text" id="a-nom" placeholder="Ej: Lay's Crema 170g" autocomplete="off"></div>
+  <div class="g2 mb10">
+    <div><label>Uds. facturadas</label><input type="number" id="a-uds" placeholder="0" min="1" inputmode="numeric"></div>
+    <div><label>Importe neto (sin IVA) €</label><input type="number" id="a-imp" placeholder="0.00" step="0.01" min="0" inputmode="decimal"></div>
+  </div>
+  <div class="g2 mb10">
+    <div><label>Uds. a devolver</label><input type="number" id="a-dev" placeholder="0" min="1" inputmode="numeric"></div>
+    <div><label>Tipo IVA</label>
+      <select id="a-iva">
+        <option value="10">10% — Alimentación</option>
+        <option value="21">21% — General</option>
+        <option value="4">4% — Básicos</option>
+        <option value="0">0% — Exento</option>
+      </select>
+    </div>
+  </div>
+  <div class="mb6"><label>Motivo de devolución</label>
+    <select id="a-mot">
+      <option value="">— Selecciona motivo —</option>
+      <option value="El cliente no lo quiere">1. El cliente no lo quiere</option>
+      <option value="Facturado no entregado">2. Facturado no entregado</option>
+      <option value="Caducado">3. Caducado</option>
+      <option value="Defectuoso / Mal estado">4. Defectuoso / Mal estado</option>
+    </select>
+  </div>
+  <button class="btn-add" id="btn-add">+ AÑADIR LÍNEA</button>
+</div>
+
+<div class="card" style="padding-bottom:8px">
+  <h2>Líneas del albarán</h2>
+  <div id="line-list"><div class="empty-state">Añade líneas del albarán</div></div>
+</div>
+
+<div class="summary">
+  <div class="sum-hd">RESUMEN</div>
+  <div class="sum-body" id="sum-body">
+    <div class="empty-state" style="border:none;padding:16px 0">Añade líneas para ver el cálculo</div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal" style="display:none">
+  <div class="modal">
+    <h3>📋 MENSAJE PARA TEAMS / WHATSAPP</h3>
+    <p>Pulsa "Seleccionar todo" y copia con el menú contextual</p>
+    <textarea id="modal-txt" readonly></textarea>
+    <div class="modal-btns">
+      <button class="btn-selall" id="btn-selall">Seleccionar todo</button>
+      <button class="btn-close" id="btn-close">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const RE_MAP = {10:1.4, 21:5.2, 4:0.5, 0:0};
+let lines = [], nid = 1;
+
+function e(id){ return document.getElementById(id); }
+function f2(n){ return Number(n).toFixed(2).replace('.',','); }
+function fmt(n){ return f2(n) + ' €'; }
+function reRate(iva){ return e('chk-re').checked ? (RE_MAP[iva] ?? 0) : 0; }
+
+function calc(l){
+  const punit = l.imp / l.uds;
+  const base  = punit * l.dev;
+  const re    = reRate(l.iva);
+  const ivaA  = base * l.iva / 100;
+  const reA   = base * re / 100;
+  return { punit, base, ivaA, reA, re, total: base + ivaA + reA };
+}
+
+function buildMsg(){
+  const factura    = e('f-num').value.trim() || '—';
+  const repartidor = e('f-rep').value.trim() || '—';
+  const ftotal     = parseFloat(e('f-total').value) || 0;
+  const hasRe      = e('chk-re').checked;
+  const included   = lines.filter(l => l.on);
+  let tBase=0, tIva=0, tRe=0;
+  const detalle = included.map(l => {
+    const c = calc(l);
+    tBase += c.base; tIva += c.ivaA; tRe += c.reA;
+    const reStr = hasRe && c.re > 0 ? `\n    RE ${c.re}%: ${fmt(c.reA)}` : '';
+    const motStr = l.mot ? `\n    Motivo: ${l.mot}` : '';
+    return `  • ${l.nom}\n    Facturado: ${l.uds} uds / Importe: ${fmt(l.imp)} / P.unit: ${f2(c.punit)} €\n    Devolver: ${l.dev} uds → Base: ${fmt(c.base)}\n    IVA ${l.iva}%: ${fmt(c.ivaA)}${reStr}\n    TOTAL ABONO: ${fmt(c.total)}${motStr}`;
+  }).join('\n\n');
+  const tAbono = tBase + tIva + tRe;
+  const cobrar = Math.max(0, ftotal - tAbono);
+  const sep = '─────────────────────────';
+  return [
+    `📋 ABONO — Factura ${factura}`,
+    `👤 Repartidor: ${repartidor}`,
+    sep,
+    `📦 LÍNEAS ABONADAS:`,
+    detalle || '  (ninguna)',
+    sep,
+    `Base imponible:    ${fmt(tBase)}`,
+    `IVA:               ${fmt(tIva)}`,
+    hasRe ? `Recargo equiv.:    ${fmt(tRe)}` : null,
+    sep,
+    `🔴 TOTAL ABONO:    ${fmt(tAbono)}`,
+    ftotal > 0 ? `📄 Factura original: ${fmt(ftotal)}` : null,
+    ftotal > 0 ? `🟢 A COBRAR:         ${fmt(cobrar)}` : null,
+  ].filter(x => x !== null).join('\n');
+}
+
+function addLine(){
+  const nom = e('a-nom').value.trim();
+  const uds = parseInt(e('a-uds').value);
+  const imp = parseFloat(e('a-imp').value);
+  const dev = parseInt(e('a-dev').value);
+  const iva = parseFloat(e('a-iva').value);
+  const mot = e('a-mot').value;
+  if(!nom)               { alert('Introduce la descripción.');          return; }
+  if(isNaN(uds)||uds<1)  { alert('Introduce las unidades facturadas.');  return; }
+  if(isNaN(imp)||imp<=0) { alert('Introduce el importe.');               return; }
+  if(isNaN(dev)||dev<1)  { alert('Introduce las unidades a devolver.');  return; }
+  if(dev>uds)             { alert('Uds. a devolver > uds. facturadas.'); return; }
+  lines.push({id:nid++,nom,uds,imp,dev,iva,mot,on:true});
+  e('a-nom').value='';e('a-uds').value='';e('a-imp').value='';
+  e('a-dev').value='';e('a-iva').selectedIndex=0;e('a-mot').selectedIndex=0;
+  e('a-nom').focus();
+  render();
+}
+
+function tog(id){ const l=lines.find(x=>x.id===id); if(l){l.on=!l.on;render();} }
+function del(id){ lines=lines.filter(x=>x.id!==id); render(); }
+
+function render(){
+  const list = e('line-list');
+  if(!lines.length){list.innerHTML='<div class="empty-state">Añade líneas del albarán</div>';}
+  else{
+    list.innerHTML = lines.map(l=>{
+      const c=calc(l);
+      const reRow=c.re>0?`<tr><td>RE (${c.re}%)</td><td>${fmt(c.reA)}</td></tr>`:'';
+      return `<div class="lc${l.on?'':' off'}" data-id="${l.id}">
+        <div class="lc-head">
+          <div class="chk"><span class="chk-icon">✓</span></div>
+          <div class="lc-name">${l.nom}</div>
+          <button class="btn-del" data-del="${l.id}">✕</button>
+        </div>
+        <table class="lc-table">
+          <tr><td>Uds. facturadas</td><td>${l.uds} uds</td></tr>
+          <tr><td>Importe neto fact.</td><td>${fmt(l.imp)}</td></tr>
+          <tr><td>Precio unit. neto</td><td>${f2(c.punit)} €</td></tr>
+          <tr><td>Uds. a devolver</td><td>${l.dev} uds</td></tr>
+          <tr><td>Base abono</td><td>${fmt(c.base)}</td></tr>
+          <tr><td>IVA (${l.iva}%)</td><td>${fmt(c.ivaA)}</td></tr>
+          ${reRow}
+          <tr><td>Motivo</td><td>${l.mot||'—'}</td></tr>
+          <tr class="hl"><td>Total a abonar</td><td>${fmt(c.total)}</td></tr>
+        </table>
+      </div>`;
+    }).join('');
+  }
+  renderSummary();
+}
+
+function renderSummary(){
+  const sb=e('sum-body');
+  const ftotal=parseFloat(e('f-total').value)||0;
+  const included=lines.filter(l=>l.on);
+  const hasRe=e('chk-re').checked;
+  if(!lines.length){sb.innerHTML='<div class="empty-state" style="border:none;padding:16px 0">Añade líneas para ver el cálculo</div>';return;}
+  let tBase=0,tIva=0,tRe=0;
+  let rows=included.length
+    ?included.map(l=>{const c=calc(l);tBase+=c.base;tIva+=c.ivaA;tRe+=c.reA;return `<div class="sr"><span class="lb">${l.nom} × ${l.dev}</span><span class="vl">${fmt(c.total)}</span></div>`;}).join('')
+    :`<div class="sr"><span class="lb" style="font-style:italic">Sin líneas seleccionadas</span><span class="vl">0,00 €</span></div>`;
+  const tAbono=tBase+tIva+tRe;
+  const cobrar=Math.max(0,ftotal-tAbono);
+  sb.innerHTML=`${rows}
+    <div class="div"></div>
+    <div class="sr"><span class="lb">Base imponible</span><span class="vl">${fmt(tBase)}</span></div>
+    <div class="sr"><span class="lb">IVA</span><span class="vl">${fmt(tIva)}</span></div>
+    ${hasRe?`<div class="sr"><span class="lb">Recargo equivalencia</span><span class="vl">${fmt(tRe)}</span></div>`:''}
+    <div class="sr bold"><span class="lb">Total abono</span><span class="vl">${fmt(tAbono)}</span></div>
+    <div class="bigbox abono"><span class="lb">Total a abonar</span><span class="vl">${fmt(tAbono)}</span></div>
+    ${ftotal>0?`<div class="div"></div>
+    <div class="sr"><span class="lb">Factura original</span><span class="vl">${fmt(ftotal)}</span></div>
+    <div class="sr"><span class="lb">Menos abono</span><span class="vl">− ${fmt(tAbono)}</span></div>
+    <div class="bigbox cobrar"><span class="lb">Importe a cobrar</span><span class="vl">${fmt(cobrar)}</span></div>`:''}
+    <button class="btn-copy" id="btn-copy">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>
+      COPIAR PARA TEAMS / WHATSAPP
+    </button>`;
+  e('btn-copy').addEventListener('click', copyMsg);
+}
+
+function copyMsg(){
+  const msg = buildMsg();
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(msg).then(()=>showCopied()).catch(()=>showModal(msg));
+  } else {
+    showModal(msg);
+  }
+}
+
+function showCopied(){
+  const btn=e('btn-copy');
+  if(!btn)return;
+  btn.classList.add('copied');
+  btn.innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg> ¡COPIADO!`;
+  setTimeout(()=>{
+    btn.classList.remove('copied');
+    btn.innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg> COPIAR PARA TEAMS / WHATSAPP`;
+  },2500);
+}
+
+function showModal(msg){
+  e('modal-txt').value = msg;
+  e('modal').style.display = 'flex';
+  setTimeout(()=>{ e('modal-txt').focus(); e('modal-txt').select(); }, 100);
+}
+
+document.addEventListener('click', function(ev){
+  if(ev.target.closest('#btn-add')) addLine();
+  const lc = ev.target.closest('.lc');
+  if(lc && !ev.target.closest('.btn-del')) tog(parseInt(lc.dataset.id));
+  const db = ev.target.closest('.btn-del');
+  if(db) del(parseInt(db.dataset.del));
+  if(ev.target === e('modal') || ev.target.closest('#btn-close')) e('modal').style.display='none';
+  if(ev.target.closest('#btn-selall')){ e('modal-txt').focus(); e('modal-txt').select(); }
+});
+
+e('chk-re').addEventListener('change', render);
+e('f-total').addEventListener('input', renderSummary);
+
+render();
+</script>
+</body>
+</html>
